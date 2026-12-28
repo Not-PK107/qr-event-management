@@ -1,13 +1,15 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { Suspense, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { authApi } from '../../services/api';
+import { appConfig } from '../../config/theme';
 import { useAuth } from '../../context/AuthContext';
 
-export default function LoginPage() {
+function LoginContent() {
   const { user, setUser } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [mode, setMode] = useState('login');
   const [accountType, setAccountType] = useState('PARTICIPANT');
   const [adminPasskey, setAdminPasskey] = useState('');
@@ -16,6 +18,11 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    const oauthErr = searchParams.get('error');
+    if (oauthErr) setError(oauthErr);
+  }, [searchParams]);
 
   useEffect(() => {
     if (user) {
@@ -51,6 +58,20 @@ export default function LoginPage() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleZohoLogin = () => {
+    setError('');
+    if (accountType === 'ADMIN' && !adminPasskey.trim()) {
+      setError('Please enter the Admin Passkey before signing in as Admin.');
+      return;
+    }
+
+    const params = new URLSearchParams({ account_type: accountType });
+    if (accountType === 'ADMIN') {
+      params.set('admin_passkey', adminPasskey);
+    }
+    window.location.href = `${appConfig.apiBaseUrl}/auth/zoho?${params.toString()}`;
   };
 
   return (
@@ -167,6 +188,51 @@ export default function LoginPage() {
               : 'Create Account'}
         </button>
       </form>
+
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '0.75rem',
+          margin: '1.15rem 0',
+          color: 'var(--text-muted)',
+          fontSize: '0.82rem'
+        }}
+      >
+        <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
+        <span>or</span>
+        <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
+      </div>
+
+      <button
+        type="button"
+        className="btn btn-outline"
+        style={{ width: '100%', gap: '0.6rem' }}
+        onClick={handleZohoLogin}
+      >
+        <svg
+          width="28"
+          height="14"
+          viewBox="0 0 64 28"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+        >
+          <rect x="1" y="4" width="13" height="20" rx="3" fill="#E42527" transform="rotate(-6 7 14)" />
+          <rect x="17" y="4" width="13" height="20" rx="3" fill="#23A455" transform="rotate(4 23 14)" />
+          <rect x="33" y="4" width="13" height="20" rx="3" fill="#226DB4" transform="rotate(-4 39 14)" />
+          <rect x="49" y="4" width="13" height="20" rx="3" fill="#F9B218" transform="rotate(6 55 14)" />
+        </svg>
+        <span>Continue with Zoho</span>
+      </button>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="card">Loading login...</div>}>
+      <LoginContent />
+    </Suspense>
   );
 }

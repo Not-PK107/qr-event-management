@@ -216,6 +216,57 @@ async function updateUserByAdmin(adminApp, targetRowId, { role, status }, actorP
   return sanitizeProfile(updated);
 }
 
+async function elevateToAdminWithPasskey(adminApp, profileRowId, adminPasskey) {
+  verifyAdminPasskey(adminPasskey);
+  const table = adminApp.datastore().table(TABLES.USER_PROFILES);
+  const updated = await table.updateRow({
+    ROWID: String(profileRowId),
+    role: ROLES.ADMIN
+  });
+  return sanitizeProfile(updated);
+}
+
+async function syncOrCreateZohoUser(adminApp, { zuid, email, name, accountType }) {
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  if (!normalizedEmail) {
+    throw new AppError('Zoho account did not return an email address', 400, 'ZOHO_EMAIL_MISSING');
+  }
+
+  const userId = `zoho-${zuid || normalizedEmail}`;
+  let profile = await findProfileByEmail(adminApp, normalizedEmail);
+
+  if (profile) {
+    const updateData = { ROWID: String(profile.ROWID) };
+    if (accountType === 'ADMIN' && profile.role !== ROLES.ADMIN) {
+      updateData.role = ROLES.ADMIN;
+    }
+    if (!profile.user_id) {
+      updateData.user_id = userId;
+    }
+    if (Object.keys(updateData).length > 1) {
+      profile = await adminApp.datastore().table(TABLES.USER_PROFILES).updateRow(updateData);
+    }
+    if (profile.status !== 'ACTIVE') {
+      throw new AppError('Account is inactive. Contact an administrator.', 403, 'ACCOUNT_INACTIVE');
+    }
+    return sanitizeProfile(profile);
+  }
+
+  const assignedRole =
+    accountType === 'ADMIN' ? ROLES.ADMIN : await resolveInitialRole(adminApp, normalizedEmail);
+
+  const created = await adminApp.datastore().table(TABLES.USER_PROFILES).insertRow({
+    user_id: userId,
+    name: String(name || normalizedEmail.split('@')[0]).trim(),
+    email: normalizedEmail,
+    role: assignedRole,
+    status: 'ACTIVE',
+    created_at: formatDateTime(new Date())
+  });
+
+  return sanitizeProfile(created);
+}
+
 module.exports = {
   sanitizeProfile,
   findProfileByUserId,
@@ -223,6 +274,8 @@ module.exports = {
   findProfileByRowId,
   signupWithPassword,
   loginWithPassword,
+  elevateToAdminWithPasskey,
+  syncOrCreateZohoUser,
   syncOrCreateProfile,
   listUsers,
   updateOwnProfile,

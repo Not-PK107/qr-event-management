@@ -10,6 +10,15 @@ const router = express.Router();
 router.post('/signup', authValidator.signupValidator, validate, authController.signup);
 router.post('/login', authValidator.loginValidator, validate, authController.login);
 router.post('/logout', authController.logout);
+router.get('/zoho', authController.startZohoOAuth);
+router.get('/zoho/callback', authController.handleZohoOAuthCallback);
+router.post(
+  '/verify-admin-passkey',
+  authenticate,
+  authValidator.verifyAdminPasskeyValidator,
+  validate,
+  authController.verifyAdminPasskey
+);
 
 router.get('/me', authenticate, authController.getMe);
 router.patch(

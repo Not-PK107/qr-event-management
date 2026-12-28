@@ -41,9 +41,14 @@ const updateUserAdminValidator = [
   body('status').optional().isIn(['ACTIVE', 'INACTIVE']).withMessage('Invalid status')
 ];
 
+const verifyAdminPasskeyValidator = [
+  body('admin_passkey').isString().notEmpty().withMessage('Admin passkey is required')
+];
+
 module.exports = {
   signupValidator,
   loginValidator,
+  verifyAdminPasskeyValidator,
   updateProfileValidator,
   listUsersValidator,
   updateUserAdminValidator

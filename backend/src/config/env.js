@@ -24,6 +24,12 @@ const config = {
   orgName: process.env.ORG_NAME || 'Your Organization',
   adminBootstrapEmails: parseCsv(process.env.ADMIN_BOOTSTRAP_EMAILS || ''),
   adminPasskey: process.env.ADMIN_PASSKEY || '',
+  zoho: {
+    accountsDomain: process.env.ZOHO_ACCOUNTS_DOMAIN || 'https://accounts.zoho.in',
+    clientId: process.env.ZOHO_CLIENT_ID || '',
+    clientSecret: process.env.ZOHO_CLIENT_SECRET || '',
+    redirectUri: process.env.ZOHO_REDIRECT_URI || 'http://localhost:3001/api/v1/auth/zoho/callback'
+  },
   cronJobSecret: process.env.CRON_JOB_SECRET || '',
   ticketTokenSecret: process.env.TICKET_TOKEN_SECRET || 'change-me-in-production'
 };

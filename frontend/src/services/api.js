@@ -22,6 +22,7 @@ export const authApi = {
   login: (data) => api.post('/auth/login', data),
   signup: (data) => api.post('/auth/signup', data),
   logout: () => api.post('/auth/logout'),
+  verifyAdminPasskey: (data) => api.post('/auth/verify-admin-passkey', data),
   getMe: () => api.get('/auth/me'),
   updateMe: (data) => api.patch('/auth/me', data),
   listUsers: (params) => api.get('/auth/users', { params }),
