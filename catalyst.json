@@ -1,0 +1,14 @@
+{
+  "appsail": [
+    {
+      "source": "../../ideaprojects/qr-mngmt/backend",
+      "name": "event-api"
+    }
+  ],
+  "slate": [
+    {
+      "name": "event-portal",
+      "source": "/Users/pritesh-si3809/ideaprojects/qr-mngmt/frontend"
+    }
+  ]
+}

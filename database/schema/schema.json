@@ -1,0 +1,94 @@
+{
+  "database": "Zoho Catalyst Data Store",
+  "project_name": "QR-event-mngmt",
+  "environment": "Development",
+  "tables": [
+    {
+      "table_name": "USER_PROFILES",
+      "table_id": "108742000000071001",
+      "table_scope": "GLOBAL",
+      "system_columns": ["ROWID", "CREATORID", "CREATEDTIME", "MODIFIEDTIME"],
+      "columns": [
+        { "column_name": "user_id", "column_id": "108742000000077001", "data_type": "varchar", "max_length": 100, "is_mandatory": true, "is_unique": true, "search_index_enabled": true },
+        { "column_name": "name", "column_id": "108742000000077002", "data_type": "varchar", "max_length": 255, "is_mandatory": true, "is_unique": false, "search_index_enabled": false },
+        { "column_name": "email", "column_id": "108742000000077003", "data_type": "varchar", "max_length": 255, "is_mandatory": true, "is_unique": true, "search_index_enabled": true },
+        { "column_name": "role", "column_id": "108742000000077004", "data_type": "varchar", "max_length": 50, "default_value": "PARTICIPANT", "is_mandatory": true, "is_unique": false, "search_index_enabled": true },
+        { "column_name": "status", "column_id": "108742000000077005", "data_type": "varchar", "max_length": 50, "default_value": "ACTIVE", "is_mandatory": true, "is_unique": false, "search_index_enabled": true },
+        { "column_name": "created_at", "column_id": "108742000000077006", "data_type": "datetime", "is_mandatory": true, "is_unique": false, "search_index_enabled": false }
+      ]
+    },
+    {
+      "table_name": "EVENTS",
+      "table_id": "108742000000072001",
+      "table_scope": "GLOBAL",
+      "system_columns": ["ROWID", "CREATORID", "CREATEDTIME", "MODIFIEDTIME"],
+      "columns": [
+        { "column_name": "organizer_id", "column_id": "108742000000077013", "data_type": "foreign key", "parent_table": "USER_PROFILES", "parent_column": "ROWID", "constraint_type": "ON-DELETE-CASCADE", "is_mandatory": true, "search_index_enabled": true },
+        { "column_name": "event_name", "column_id": "108742000000077014", "data_type": "varchar", "max_length": 255, "is_mandatory": true, "is_unique": false, "search_index_enabled": true },
+        { "column_name": "description", "column_id": "108742000000077015", "data_type": "text", "is_mandatory": false, "is_unique": false },
+        { "column_name": "category", "column_id": "108742000000077016", "data_type": "varchar", "max_length": 100, "is_mandatory": true, "is_unique": false, "search_index_enabled": true },
+        { "column_name": "venue", "column_id": "108742000000077017", "data_type": "varchar", "max_length": 255, "is_mandatory": true, "is_unique": false, "search_index_enabled": true },
+        { "column_name": "start_datetime", "column_id": "108742000000077018", "data_type": "datetime", "is_mandatory": true, "search_index_enabled": true },
+        { "column_name": "end_datetime", "column_id": "108742000000077019", "data_type": "datetime", "is_mandatory": true, "search_index_enabled": false },
+        { "column_name": "registration_deadline", "column_id": "108742000000077020", "data_type": "datetime", "is_mandatory": true, "search_index_enabled": false },
+        { "column_name": "capacity", "column_id": "108742000000077021", "data_type": "int", "is_mandatory": true, "is_unique": false, "search_index_enabled": false },
+        { "column_name": "poster_key", "column_id": "108742000000077022", "data_type": "varchar", "max_length": 255, "is_mandatory": false, "is_unique": false, "search_index_enabled": false },
+        { "column_name": "status", "column_id": "108742000000077023", "data_type": "varchar", "max_length": 50, "default_value": "DRAFT", "is_mandatory": true, "is_unique": false, "search_index_enabled": true },
+        { "column_name": "created_at", "column_id": "108742000000077024", "data_type": "datetime", "is_mandatory": true, "search_index_enabled": false }
+      ]
+    },
+    {
+      "table_name": "EVENT_STAFF",
+      "table_id": "108742000000073001",
+      "table_scope": "GLOBAL",
+      "system_columns": ["ROWID", "CREATORID", "CREATEDTIME", "MODIFIEDTIME"],
+      "columns": [
+        { "column_name": "event_id", "column_id": "108742000000071360", "data_type": "foreign key", "parent_table": "EVENTS", "parent_column": "ROWID", "constraint_type": "ON-DELETE-CASCADE", "is_mandatory": true, "search_index_enabled": true },
+        { "column_name": "user_id", "column_id": "108742000000071361", "data_type": "foreign key", "parent_table": "USER_PROFILES", "parent_column": "ROWID", "constraint_type": "ON-DELETE-CASCADE", "is_mandatory": true, "search_index_enabled": true },
+        { "column_name": "assigned_by", "column_id": "108742000000071362", "data_type": "foreign key", "parent_table": "USER_PROFILES", "parent_column": "ROWID", "constraint_type": "ON-DELETE-SET-NULL", "is_mandatory": false, "search_index_enabled": false },
+        { "column_name": "status", "column_id": "108742000000071363", "data_type": "varchar", "max_length": 50, "default_value": "ACTIVE", "is_mandatory": true, "is_unique": false, "search_index_enabled": true },
+        { "column_name": "assigned_at", "column_id": "108742000000071364", "data_type": "datetime", "is_mandatory": true, "search_index_enabled": false }
+      ]
+    },
+    {
+      "table_name": "REGISTRATIONS",
+      "table_id": "108742000000074001",
+      "table_scope": "GLOBAL",
+      "system_columns": ["ROWID", "CREATORID", "CREATEDTIME", "MODIFIEDTIME"],
+      "columns": [
+        { "column_name": "event_id", "column_id": "108742000000078001", "data_type": "foreign key", "parent_table": "EVENTS", "parent_column": "ROWID", "constraint_type": "ON-DELETE-CASCADE", "is_mandatory": true, "search_index_enabled": true },
+        { "column_name": "user_id", "column_id": "108742000000078002", "data_type": "foreign key", "parent_table": "USER_PROFILES", "parent_column": "ROWID", "constraint_type": "ON-DELETE-CASCADE", "is_mandatory": true, "search_index_enabled": true },
+        { "column_name": "registration_status", "column_id": "108742000000078003", "data_type": "varchar", "max_length": 50, "default_value": "CONFIRMED", "is_mandatory": true, "is_unique": false, "search_index_enabled": true },
+        { "column_name": "registered_at", "column_id": "108742000000078004", "data_type": "datetime", "is_mandatory": true, "search_index_enabled": false }
+      ]
+    },
+    {
+      "table_name": "TICKETS",
+      "table_id": "108742000000075001",
+      "table_scope": "GLOBAL",
+      "system_columns": ["ROWID", "CREATORID", "CREATEDTIME", "MODIFIEDTIME"],
+      "columns": [
+        { "column_name": "registration_id", "column_id": "108742000000079001", "data_type": "foreign key", "parent_table": "REGISTRATIONS", "parent_column": "ROWID", "constraint_type": "ON-DELETE-CASCADE", "is_mandatory": true, "search_index_enabled": true },
+        { "column_name": "event_id", "column_id": "108742000000079002", "data_type": "foreign key", "parent_table": "EVENTS", "parent_column": "ROWID", "constraint_type": "ON-DELETE-CASCADE", "is_mandatory": true, "search_index_enabled": true },
+        { "column_name": "token_hash", "column_id": "108742000000079003", "data_type": "varchar", "max_length": 255, "is_mandatory": true, "is_unique": true, "search_index_enabled": true },
+        { "column_name": "ticket_status", "column_id": "108742000000079004", "data_type": "varchar", "max_length": 50, "default_value": "ACTIVE", "is_mandatory": true, "is_unique": false, "search_index_enabled": true },
+        { "column_name": "issued_at", "column_id": "108742000000079005", "data_type": "datetime", "is_mandatory": true, "search_index_enabled": false },
+        { "column_name": "checked_in_at", "column_id": "108742000000079006", "data_type": "datetime", "is_mandatory": false, "search_index_enabled": false },
+        { "column_name": "checked_in_by", "column_id": "108742000000079007", "data_type": "foreign key", "parent_table": "USER_PROFILES", "parent_column": "ROWID", "constraint_type": "ON-DELETE-SET-NULL", "is_mandatory": false, "search_index_enabled": false }
+      ]
+    },
+    {
+      "table_name": "CHECKIN_LOGS",
+      "table_id": "108742000000076001",
+      "table_scope": "GLOBAL",
+      "system_columns": ["ROWID", "CREATORID", "CREATEDTIME", "MODIFIEDTIME"],
+      "columns": [
+        { "column_name": "ticket_id", "column_id": "108742000000068032", "data_type": "foreign key", "parent_table": "TICKETS", "parent_column": "ROWID", "constraint_type": "ON-DELETE-CASCADE", "is_mandatory": true, "search_index_enabled": true },
+        { "column_name": "event_id", "column_id": "108742000000068033", "data_type": "foreign key", "parent_table": "EVENTS", "parent_column": "ROWID", "constraint_type": "ON-DELETE-CASCADE", "is_mandatory": true, "search_index_enabled": true },
+        { "column_name": "staff_id", "column_id": "108742000000068034", "data_type": "foreign key", "parent_table": "USER_PROFILES", "parent_column": "ROWID", "constraint_type": "ON-DELETE-SET-NULL", "is_mandatory": false, "search_index_enabled": true },
+        { "column_name": "checkin_status", "column_id": "108742000000068035", "data_type": "varchar", "max_length": 50, "is_mandatory": true, "is_unique": false, "search_index_enabled": true },
+        { "column_name": "scanned_at", "column_id": "108742000000068036", "data_type": "datetime", "is_mandatory": true, "search_index_enabled": false }
+      ]
+    }
+  ]
+}

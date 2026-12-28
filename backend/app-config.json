@@ -1,0 +1,10 @@
+{
+  "command": "node src/server.js",
+  "build_path": "./",
+  "stack": "node20",
+  "memory": 512,
+  "catalyst_auth": false,
+  "env_variables": {
+    "NODE_ENV": "development"
+  }
+}

@@ -1,0 +1,35 @@
+[
+  {
+    "event_name": "Catalyst Cloud & Serverless Summit 2026",
+    "description": "A full-day technical conference covering serverless architectures, AppSail, Slate, and AI-assisted cloud workflows.",
+    "category": "Conference",
+    "venue": "Main Auditorium, Tech Park",
+    "start_datetime": "2027-02-15 09:00:00",
+    "end_datetime": "2027-02-15 17:30:00",
+    "registration_deadline": "2027-02-14 23:59:00",
+    "capacity": 250,
+    "status": "PUBLISHED"
+  },
+  {
+    "event_name": "24-Hour Campus AI Hackathon",
+    "description": "Build innovative solutions with modern web stacks, APIs, and AI tools. Open to student teams of 2 to 4 members.",
+    "category": "Hackathon",
+    "venue": "Innovation Lab, Block B",
+    "start_datetime": "2027-03-01 10:00:00",
+    "end_datetime": "2027-03-02 10:00:00",
+    "registration_deadline": "2027-02-27 18:00:00",
+    "capacity": 120,
+    "status": "PUBLISHED"
+  },
+  {
+    "event_name": "Hands-on React & Node.js Workshop",
+    "description": "Interactive workshop on building production-ready full-stack JavaScript applications with role-based access control.",
+    "category": "Workshop",
+    "venue": "Seminar Hall 2",
+    "start_datetime": "2027-03-18 14:00:00",
+    "end_datetime": "2027-03-18 18:00:00",
+    "registration_deadline": "2027-03-17 20:00:00",
+    "capacity": 60,
+    "status": "PUBLISHED"
+  }
+]
