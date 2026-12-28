@@ -10,6 +10,36 @@ async function getConfirmedCountForEvent(adminApp, eventId) {
   return extractCount(rows, TABLES.REGISTRATIONS);
 }
 
+function isEventExpired(event, now = new Date()) {
+  const end = parseDateTime(event?.end_datetime);
+  return Boolean(end && end <= now);
+}
+
+async function deactivateExpiredEvents(adminApp, events) {
+  const now = new Date();
+  const expired = events.filter(
+    (ev) => ev.status === EVENT_STATUS.PUBLISHED && isEventExpired(ev, now)
+  );
+  if (expired.length === 0) return events;
+
+  const table = adminApp.datastore().table(TABLES.EVENTS);
+  await Promise.all(
+    expired.map((ev) =>
+      table
+        .updateRow({
+          ROWID: String(ev.ROWID),
+          status: EVENT_STATUS.COMPLETED
+        })
+        .catch(() => null)
+    )
+  );
+
+  const expiredIds = new Set(expired.map((e) => String(e.ROWID)));
+  return events.map((ev) =>
+    expiredIds.has(String(ev.ROWID)) ? { ...ev, status: EVENT_STATUS.COMPLETED } : ev
+  );
+}
+
 async function listEvents(adminApp, { status, category, search, page = 1, limit = 20, includeAll = false }) {
   const zcql = adminApp.zcql();
   const conditions = [];
@@ -25,36 +55,30 @@ async function listEvents(adminApp, { status, category, search, page = 1, limit 
   }
 
   const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+  const allRows = await fetchAllZcql(
+    zcql,
+    `SELECT * FROM ${TABLES.EVENTS} ${whereClause} ORDER BY start_datetime ASC`,
+    TABLES.EVENTS
+  );
 
-  let events;
-  let total;
+  const syncedRows = await deactivateExpiredEvents(adminApp, allRows);
+
+  let filtered = includeAll
+    ? syncedRows
+    : syncedRows.filter((ev) => ev.status === EVENT_STATUS.PUBLISHED && !isEventExpired(ev));
 
   if (search && String(search).trim()) {
     const q = String(search).trim().toLowerCase();
-    const allRows = await fetchAllZcql(
-      zcql,
-      `SELECT * FROM ${TABLES.EVENTS} ${whereClause} ORDER BY start_datetime ASC`,
-      TABLES.EVENTS
-    );
-    const matched = allRows.filter((ev) =>
+    filtered = filtered.filter((ev) =>
       [ev.event_name, ev.venue, ev.description, ev.category]
         .filter(Boolean)
         .some((field) => String(field).toLowerCase().includes(q))
     );
-    total = matched.length;
-    const offset = (page - 1) * limit;
-    events = matched.slice(offset, offset + limit);
-  } else {
-    const offset = (page - 1) * limit;
-    const [countRes, rowsRes] = await Promise.all([
-      zcql.executeZCQLQuery(`SELECT COUNT(ROWID) AS total FROM ${TABLES.EVENTS} ${whereClause}`),
-      zcql.executeZCQLQuery(
-        `SELECT * FROM ${TABLES.EVENTS} ${whereClause} ORDER BY start_datetime ASC LIMIT ${offset}, ${limit}`
-      )
-    ]);
-    total = extractCount(countRes, TABLES.EVENTS);
-    events = unwrapZcql(rowsRes, TABLES.EVENTS);
   }
+
+  const total = filtered.length;
+  const offset = (page - 1) * limit;
+  const events = filtered.slice(offset, offset + limit);
 
   const enriched = await Promise.all(
     events.map(async (ev) => {
@@ -76,11 +100,12 @@ async function getEventById(adminApp, eventId, { includeAll = false } = {}) {
   const rows = await zcql.executeZCQLQuery(
     `SELECT * FROM ${TABLES.EVENTS} WHERE ROWID = ${safeId(eventId)} LIMIT 0, 1`
   );
-  const event = unwrapZcql(rows, TABLES.EVENTS)[0];
-  if (!event) {
+  const rawEvent = unwrapZcql(rows, TABLES.EVENTS)[0];
+  if (!rawEvent) {
     throw new AppError('Event not found', 404, 'EVENT_NOT_FOUND');
   }
-  if (!includeAll && event.status !== EVENT_STATUS.PUBLISHED) {
+  const [event] = await deactivateExpiredEvents(adminApp, [rawEvent]);
+  if (!includeAll && (event.status !== EVENT_STATUS.PUBLISHED || isEventExpired(event))) {
     throw new AppError('Event is not publicly available', 404, 'EVENT_NOT_FOUND');
   }
 
