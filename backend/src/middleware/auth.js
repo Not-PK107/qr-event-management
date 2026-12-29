@@ -94,22 +94,9 @@ function authorize(...allowedRoles) {
   };
 }
 
-/**
- * Protect Catalyst Job Scheduling endpoints with a shared secret header.
- */
-function requireCronSecret(req, res, next) {
-  const provided = req.headers['x-cron-secret'];
-  if (!config.cronJobSecret || provided !== config.cronJobSecret) {
-    return next(new AppError('Invalid or missing cron job secret', 401, 'UNAUTHORIZED_JOB'));
-  }
-  req.adminApp = getAdminCatalystApp(req);
-  return next();
-}
-
 module.exports = {
   SESSION_COOKIE_NAME,
   authenticate,
   optionalAuthenticate,
-  authorize,
-  requireCronSecret
+  authorize
 };

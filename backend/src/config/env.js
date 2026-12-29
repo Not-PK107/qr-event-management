@@ -11,7 +11,6 @@ const config = {
   // AppSail requires X_ZOHO_CATALYST_LISTEN_PORT
   port: Number(process.env.X_ZOHO_CATALYST_LISTEN_PORT || process.env.PORT || 9000),
   frontendUrl: process.env.FRONTEND_URL || 'http://localhost:3000',
-  stratusBucket: process.env.CATALYST_STRATUS_BUCKET || 'qr-mngmt-posters',
   mailFrom: process.env.CATALYST_MAIL_FROM || '',
   smtp: {
     host: process.env.SMTP_HOST || 'smtp.gmail.com',
@@ -30,7 +29,6 @@ const config = {
     clientSecret: process.env.ZOHO_CLIENT_SECRET || '',
     redirectUri: process.env.ZOHO_REDIRECT_URI || 'http://localhost:3001/api/v1/auth/zoho/callback'
   },
-  cronJobSecret: process.env.CRON_JOB_SECRET || '',
   ticketTokenSecret: process.env.TICKET_TOKEN_SECRET || 'change-me-in-production'
 };
 

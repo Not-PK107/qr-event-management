@@ -33,15 +33,7 @@ export const eventsApi = {
   list: (params) => api.get('/events', { params }),
   get: (id) => api.get(`/events/${id}`),
   create: (data) => api.post('/events', data),
-  update: (id, data) => api.patch(`/events/${id}`, data),
-  uploadPoster: (id, file) => {
-    const formData = new FormData();
-    formData.append('poster', file);
-    return api.post(`/events/${id}/poster`, formData, {
-      headers: { 'Content-Type': 'multipart/form-data' }
-    });
-  },
-  getPosterUrl: (id) => `${appConfig.apiBaseUrl}/events/${id}/poster`
+  update: (id, data) => api.patch(`/events/${id}`, data)
 };
 
 export const registrationsApi = {

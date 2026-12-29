@@ -4,7 +4,6 @@ const catalyst = require('zcatalyst-sdk-node');
 
 process.env.NODE_ENV = 'test';
 process.env.ADMIN_PASSKEY = 'PK107119';
-process.env.CRON_JOB_SECRET = 'test-cron-secret';
 process.env.TICKET_TOKEN_SECRET = 'test-ticket-secret';
 process.env.CATALYST_MAIL_FROM = '';
 
@@ -424,16 +423,5 @@ test('Full End-to-End API Integration Suite', async (t) => {
       body: JSON.stringify({ event_id: publishedEventId, ticket_id: ticketId })
     });
     assert.equal(dupCheckin.status, 409);
-  });
-
-  await t.test('Cron reminder job enforces x-cron-secret', async () => {
-    const unauth = await fetch(`${baseUrl}/api/v1/jobs/reminders`, { method: 'POST' });
-    assert.equal(unauth.status, 401);
-
-    const ok = await fetch(`${baseUrl}/api/v1/jobs/reminders`, {
-      method: 'POST',
-      headers: { 'x-cron-secret': 'test-cron-secret' }
-    });
-    assert.equal(ok.status, 200);
   });
 });

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Plus, Upload } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import ProtectedRoute from '../../../components/ProtectedRoute';
 import { appConfig } from '../../../config/theme';
 import { eventsApi } from '../../../services/api';
@@ -29,7 +29,6 @@ function AdminEventsContent() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [editingId, setEditingId] = useState(null);
   const [showModal, setShowModal] = useState(false);
-  const [posterFile, setPosterFile] = useState(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -49,7 +48,6 @@ function AdminEventsContent() {
   const openCreate = () => {
     setEditingId(null);
     setForm(EMPTY_FORM);
-    setPosterFile(null);
     setShowModal(true);
   };
 
@@ -66,7 +64,6 @@ function AdminEventsContent() {
       capacity: ev.capacity || 100,
       status: ev.status || 'DRAFT'
     });
-    setPosterFile(null);
     setShowModal(true);
   };
 
@@ -75,16 +72,10 @@ function AdminEventsContent() {
     setSaving(true);
     setError('');
     try {
-      let saved;
       if (editingId) {
-        const res = await eventsApi.update(editingId, form);
-        saved = res.data;
+        await eventsApi.update(editingId, form);
       } else {
-        const res = await eventsApi.create(form);
-        saved = res.data;
-      }
-      if (posterFile && saved?.ROWID) {
-        await eventsApi.uploadPoster(saved.ROWID, posterFile);
+        await eventsApi.create(form);
       }
       setShowModal(false);
       await loadEvents();
@@ -241,14 +232,6 @@ function AdminEventsContent() {
                   className="form-textarea"
                   value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
-                />
-              </div>
-              <div className="form-group">
-                <label className="form-label"><Upload size={14} /> Event Poster (optional)</label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => setPosterFile(e.target.files?.[0] || null)}
                 />
               </div>
               <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>

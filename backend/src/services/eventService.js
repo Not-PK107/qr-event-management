@@ -1,6 +1,5 @@
 const { TABLES, EVENT_STATUS, REGISTRATION_STATUS } = require('../config/catalyst');
 const { AppError, unwrapZcql, extractCount, escapeZcql, formatDateTime, parseDateTime, safeId, fetchAllZcql } = require('../utils/zcql');
-const storageService = require('./storageService');
 
 async function getConfirmedCountForEvent(adminApp, eventId) {
   const zcql = adminApp.zcql();
@@ -189,28 +188,10 @@ async function updateEvent(adminApp, eventId, payload) {
   return await getEventById(adminApp, existing.ROWID, { includeAll: true });
 }
 
-async function uploadPoster(adminApp, eventId, file) {
-  const existing = await getEventById(adminApp, eventId, { includeAll: true });
-  const newKey = await storageService.uploadEventPoster(adminApp, existing.ROWID, file);
-
-  const table = adminApp.datastore().table(TABLES.EVENTS);
-  await table.updateRow({
-    ROWID: String(existing.ROWID),
-    poster_key: newKey
-  });
-
-  if (existing.poster_key && existing.poster_key !== newKey) {
-    await storageService.deletePoster(adminApp, existing.poster_key);
-  }
-
-  return await getEventById(adminApp, existing.ROWID, { includeAll: true });
-}
-
 module.exports = {
   getConfirmedCountForEvent,
   listEvents,
   getEventById,
   createEvent,
-  updateEvent,
-  uploadPoster
+  updateEvent
 };

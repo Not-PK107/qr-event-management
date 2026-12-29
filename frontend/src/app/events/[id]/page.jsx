@@ -58,14 +58,6 @@ export default function EventDetailsPage() {
   return (
     <div style={{ maxWidth: 860, margin: '0 auto' }}>
       <div className="card">
-        {event.poster_key && (
-          <img
-            src={eventsApi.getPosterUrl(event.ROWID)}
-            alt={event.event_name}
-            style={{ width: '100%', maxHeight: 340, objectFit: 'cover', borderRadius: 10, marginBottom: '1.25rem' }}
-          />
-        )}
-
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginBottom: '0.75rem' }}>
           <span className="badge badge-info">{event.category}</span>
           <StatusBadge status={event.status} />

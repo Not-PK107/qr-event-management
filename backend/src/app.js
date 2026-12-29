@@ -11,7 +11,6 @@ const eventRoutes = require('./routes/eventRoutes');
 const registrationRoutes = require('./routes/registrationRoutes');
 const ticketRoutes = require('./routes/ticketRoutes');
 const staffRoutes = require('./routes/staffRoutes');
-const jobRoutes = require('./routes/jobRoutes');
 
 const app = express();
 
@@ -57,7 +56,6 @@ app.use('/api/v1/events', eventRoutes);
 app.use('/api/v1/registrations', registrationRoutes);
 app.use('/api/v1/tickets', ticketRoutes);
 app.use('/api/v1/staff', staffRoutes);
-app.use('/api/v1/jobs', jobRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

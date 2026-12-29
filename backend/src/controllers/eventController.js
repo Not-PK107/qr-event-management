@@ -1,6 +1,5 @@
 const { ROLES } = require('../config/catalyst');
 const eventService = require('../services/eventService');
-const storageService = require('../services/storageService');
 const { sendSuccess, sendPaginated, parsePagination } = require('../utils/response');
 
 async function listEvents(req, res, next) {
@@ -53,34 +52,9 @@ async function updateEvent(req, res, next) {
   }
 }
 
-async function uploadPoster(req, res, next) {
-  try {
-    const updated = await eventService.uploadPoster(req.adminApp, req.params.id, req.file);
-    return sendSuccess(res, updated, 'Event poster uploaded');
-  } catch (err) {
-    return next(err);
-  }
-}
-
-async function getPoster(req, res, next) {
-  try {
-    const isAdmin = req.user && req.user.role === ROLES.ADMIN;
-    const event = await eventService.getEventById(req.adminApp, req.params.id, {
-      includeAll: isAdmin
-    });
-    const stream = await storageService.getPosterStream(req.adminApp, event.poster_key);
-    res.setHeader('Cache-Control', 'public, max-age=3600');
-    stream.pipe(res);
-  } catch (err) {
-    return next(err);
-  }
-}
-
 module.exports = {
   listEvents,
   getEvent,
   createEvent,
-  updateEvent,
-  uploadPoster,
-  getPoster
+  updateEvent
 };

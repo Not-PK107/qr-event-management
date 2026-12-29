@@ -5,6 +5,17 @@
   "memory": 512,
   "catalyst_auth": false,
   "env_variables": {
-    "NODE_ENV": "development"
+    "NODE_ENV": "production",
+    "FRONTEND_URL": "https://event-portal-jnfmnbdn.onslate.in",
+    "APP_NAME": "EventHub",
+    "ORG_NAME": "Tech Events",
+    "CATALYST_MAIL_FROM": "priteshkumar.pk@zohointern.com",
+    "ADMIN_BOOTSTRAP_EMAILS": "priteshk.offc@test.com",
+    "TICKET_TOKEN_SECRET": "a32c5e5a0e98066338e49f92b3cc4d17809e9c32c1c7c57b",
+    "ADMIN_PASSKEY": "PK107119",
+    "ZOHO_ACCOUNTS_DOMAIN": "https://accounts.zoho.in",
+    "ZOHO_CLIENT_ID": "1000.3L8M71LN2B8GB8DT756FTBNL84A3HS",
+    "ZOHO_CLIENT_SECRET": "8b7fb43224011fa22ad7d4e22bc7c9aa7ba7c63862",
+    "ZOHO_REDIRECT_URI": "https://event-portal-jnfmnbdn.onslate.in/api/v1/auth/zoho/callback"
   }
 }

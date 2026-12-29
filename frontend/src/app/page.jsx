@@ -221,9 +221,6 @@ export default function LandingPage() {
         <div className="grid-3">
           {events.map((ev) => (
             <div key={ev.ROWID} className="card">
-              {ev.poster_key && (
-                <img src={eventsApi.getPosterUrl(ev.ROWID)} alt={ev.event_name} className="poster-img" />
-              )}
               <span className="badge badge-info">{ev.category}</span>
               <h3 style={{ margin: '0.55rem 0' }}>{ev.event_name}</h3>
               <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', marginBottom: '0.45rem' }}>
