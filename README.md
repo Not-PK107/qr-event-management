@@ -1,5 +1,7 @@
 # Event Management & Registration Platform (Zoho Catalyst)
 
+[![CI](https://github.com/Not-PK107/qr-event-management/actions/workflows/ci.yml/badge.svg)](https://github.com/Not-PK107/qr-event-management/actions/workflows/ci.yml)
+
 A reusable, full-stack **Event Management & Registration Platform** built with **Next.js (JavaScript)**, **Node.js + Express.js**, and **Zoho Catalyst** (AppSail, Slate, Authentication, Data Store, Stratus, Mail, and Job Scheduling).
 
 ## Features
