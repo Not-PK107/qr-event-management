@@ -14,7 +14,8 @@ async function waitForCatalystAuth(timeoutMs = 4000) {
         const authRes = await window.catalyst.auth.isUserAuthenticated();
         return authRes?.content || authRes;
       } catch (err) {
-        if (err?.status === 401 || err?.code === 401) {
+        const status = err?.status || err?.code;
+        if (status === 401 || status === 404) {
           return null;
         }
       }

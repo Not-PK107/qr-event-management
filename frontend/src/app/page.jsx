@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Calendar, MapPin, QrCode, Search, Sparkles, Users } from 'lucide-react';
-import { appConfig } from '../config/theme';
+import { appConfig, redirectToCatalystAuth } from '../config/theme';
 import { eventsApi } from '../services/api';
 
 export default function LandingPage() {
@@ -154,9 +154,13 @@ export default function LandingPage() {
                     Explore Events <ArrowRight size={14} />
                   </a>
                 )}
-                <Link href="/login" className="btn btn-outline btn-sm">
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={redirectToCatalystAuth}
+                >
                   Sign In
-                </Link>
+                </button>
               </div>
             </div>
 

@@ -3,7 +3,7 @@
 import React, { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { authApi } from '../../services/api';
-import { appConfig } from '../../config/theme';
+import { appConfig, redirectToCatalystAuth } from '../../config/theme';
 import { useAuth } from '../../context/AuthContext';
 
 function LoginContent() {
@@ -36,7 +36,8 @@ function LoginContent() {
               catalystUser = authRes?.content || authRes;
               break;
             } catch (err) {
-              if (err?.status === 401 || err?.code === 401) {
+              const status = err?.status || err?.code;
+              if (status === 401 || status === 404) {
                 catalystUser = null;
                 break;
               }
@@ -82,23 +83,27 @@ function LoginContent() {
 
   const handleZohoLogin = () => {
     setError('');
-    const authOrigin =
-      (typeof window !== 'undefined' && window.location.origin) || appConfig.catalystDomain;
-    if (!authOrigin) {
+    if (!redirectToCatalystAuth()) {
       setError('Catalyst domain is not configured. Set NEXT_PUBLIC_CATALYST_DOMAIN in your env.');
-      return;
     }
-
-    const hostedLoginUrl = `${authOrigin}/__catalyst/auth/login`;
-    const callbackUrl = `${authOrigin}/login?catalyst_auth=1`;
-    window.location.href = `${hostedLoginUrl}?service_url=${encodeURIComponent(callbackUrl)}`;
   };
+
+  useEffect(() => {
+    if (loading || user || submitting) return;
+    if (searchParams.get('catalyst_auth') === '1' || searchParams.get('error')) return;
+
+    handleZohoLogin();
+  }, [loading, user, submitting, searchParams]);
 
   return (
     <div style={{ maxWidth: 440, margin: '2rem auto', textAlign: 'center' }} className="card">
-      <h2 style={{ marginBottom: '0.5rem' }}>Welcome to {appConfig.appName}</h2>
+      <h2 style={{ marginBottom: '0.5rem' }}>
+        {error ? `Welcome to ${appConfig.appName}` : 'Redirecting to Zoho Catalyst...'}
+      </h2>
       <p style={{ color: 'var(--text-muted)', fontSize: '0.92rem', marginBottom: '1.5rem' }}>
-        Sign in or create an account using Zoho Catalyst Authentication.
+        {error
+          ? 'Sign in or create an account using Zoho Catalyst Authentication.'
+          : 'Please wait while we redirect you to Zoho Catalyst Authentication.'}
       </p>
 
       {error && <div className="alert alert-error">{error}</div>}

@@ -4,7 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LogOut, User } from 'lucide-react';
-import { appConfig } from '../config/theme';
+import { appConfig, redirectToCatalystAuth } from '../config/theme';
 import { useAuth } from '../context/AuthContext';
 
 export default function Layout({ children }) {
@@ -66,9 +66,13 @@ export default function Layout({ children }) {
                 </button>
               </>
             ) : (
-              <Link href="/login" className="btn btn-primary btn-sm">
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={redirectToCatalystAuth}
+              >
                 Login / Sign Up
-              </Link>
+              </button>
             )}
           </nav>
         </div>

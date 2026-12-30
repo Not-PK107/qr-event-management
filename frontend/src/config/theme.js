@@ -14,3 +14,16 @@ export function applyThemeVariables() {
   root.style.setProperty('--primary', appConfig.primaryColor);
   root.style.setProperty('--accent', appConfig.accentColor);
 }
+
+/**
+ * Redirects the browser directly to Catalyst Hosted Authentication.
+ */
+export function redirectToCatalystAuth() {
+  if (typeof window === 'undefined') return false;
+  const authOrigin = window.location.origin || appConfig.catalystDomain;
+  if (!authOrigin) return false;
+  const hostedLoginUrl = `${authOrigin}/__catalyst/auth/login`;
+  const callbackUrl = `${authOrigin}/login?catalyst_auth=1`;
+  window.location.href = `${hostedLoginUrl}?service_url=${encodeURIComponent(callbackUrl)}`;
+  return true;
+}

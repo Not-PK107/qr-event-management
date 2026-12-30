@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Calendar, Clock, MapPin, Ticket, Users } from 'lucide-react';
 import { eventsApi, registrationsApi } from '../../../services/api';
+import { redirectToCatalystAuth } from '../../../config/theme';
 import { useAuth } from '../../../context/AuthContext';
 import StatusBadge from '../../../components/StatusBadge';
 
@@ -93,9 +94,9 @@ export default function EventDetailsPage() {
             {registering ? 'Registering...' : isFull ? 'Event Full' : 'Register & Get QR Ticket'}
           </button>
         ) : (
-          <Link href="/login" className="btn btn-primary">
+          <button type="button" className="btn btn-primary" onClick={redirectToCatalystAuth}>
             Sign In to Register
-          </Link>
+          </button>
         )}
       </div>
 
