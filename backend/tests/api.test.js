@@ -290,4 +290,160 @@ test('Full End-to-End API Integration Suite', async (t) => {
     const evAfterCancel = await (await fetch(`${baseUrl}/api/v1/events/${publishedEventId}`)).json();
     assert.equal(evAfterCancel.data.remaining_seats, 1);
   });
+
+  await t.test('Catalyst Auth sync creates new USER_PROFILES row, links existing email, and handles inactive users', async () => {
+    // Missing Catalyst user returns 401
+    const emptySync = await fetch(`${baseUrl}/api/v1/auth/catalyst-sync`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ account_type: 'PARTICIPANT' })
+    });
+    assert.equal(emptySync.status, 401);
+
+    // Brand new Catalyst user inserts a new USER_PROFILES row
+    const newSync = await fetch(`${baseUrl}/api/v1/auth/catalyst-sync`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        user_id: '107041000000099001',
+        email_id: 'catalyst-new@test.com',
+        first_name: 'Hari',
+        last_name: 'Shankar'
+      })
+    });
+    assert.equal(newSync.status, 201 === 200 ? 200 : 200);
+    const newSyncBody = await newSync.json();
+    assert.equal(newSyncBody.data.email, 'catalyst-new@test.com');
+    assert.equal(newSyncBody.data.name, 'Hari Shankar');
+    assert.equal(newSyncBody.data.user_id, '107041000000099001');
+    assert.equal(newSyncBody.data.role, 'PARTICIPANT');
+    const catalystCookie = extractSessionCookie(newSync);
+    assert.ok(catalystCookie);
+
+    // Existing email with a new Catalyst user_id updates user_id and name without creating duplicate row
+    const rowCountBefore = mockDb.tables.USER_PROFILES.length;
+    const linkSync = await fetch(`${baseUrl}/api/v1/auth/catalyst-sync`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        user_id: '107041000000099002',
+        email_id: 'participant@test.com',
+        first_name: 'Lucia',
+        last_name: 'Garcia'
+      })
+    });
+    assert.equal(linkSync.status, 200);
+    const linkBody = await linkSync.json();
+    assert.equal(mockDb.tables.USER_PROFILES.length, rowCountBefore);
+    assert.equal(linkBody.data.user_id, '107041000000099002');
+    assert.equal(linkBody.data.name, 'Lucia Garcia');
+
+    // Inactive account is rejected with 403
+    const userRow = mockDb.tables.USER_PROFILES.find((u) => u.email === 'catalyst-new@test.com');
+    userRow.status = 'INACTIVE';
+    const inactiveSync = await fetch(`${baseUrl}/api/v1/auth/catalyst-sync`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        user_id: '107041000000099001',
+        email_id: 'catalyst-new@test.com'
+      })
+    });
+    assert.equal(inactiveSync.status, 403);
+    userRow.status = 'ACTIVE';
+  });
+
+  await t.test('Profile /auth/me, update, logout, and ticket QR authorization', async () => {
+    // Unauthenticated /me rejected
+    const unauthMe = await fetch(`${baseUrl}/api/v1/auth/me`);
+    assert.equal(unauthMe.status, 401);
+
+    // Authenticated /me returns sanitized user
+    const meRes = await fetch(`${baseUrl}/api/v1/auth/me`, {
+      headers: { Cookie: participantCookie }
+    });
+    assert.equal(meRes.status, 200);
+    const meBody = await meRes.json();
+    assert.equal(meBody.data.email, 'participant@test.com');
+    assert.equal(meBody.data.password_hash, undefined);
+
+    // Validation error on short name
+    const badPatch = await fetch(`${baseUrl}/api/v1/auth/me`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: participantCookie },
+      body: JSON.stringify({ name: 'A' })
+    });
+    assert.equal(badPatch.status, 400);
+
+    // Valid name update
+    const goodPatch = await fetch(`${baseUrl}/api/v1/auth/me`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: participantCookie },
+      body: JSON.stringify({ name: 'Updated Participant' })
+    });
+    assert.equal(goodPatch.status, 200);
+    const patchBody = await goodPatch.json();
+    assert.equal(patchBody.data.name, 'Updated Participant');
+
+    // Re-register participant for ticket tests
+    const reg2Res = await fetch(`${baseUrl}/api/v1/registrations`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: participantCookie },
+      body: JSON.stringify({ event_id: publishedEventId })
+    });
+    assert.equal(reg2Res.status, 201);
+    const reg2Body = await reg2Res.json();
+    const ticketId = reg2Body.data.ticket.ROWID;
+    const reg2Id = reg2Body.data.registration.ROWID;
+
+    // Tickets /me lists active ticket
+    const myTicketsRes = await fetch(`${baseUrl}/api/v1/tickets/me`, {
+      headers: { Cookie: participantCookie }
+    });
+    assert.equal(myTicketsRes.status, 200);
+    const myTicketsBody = await myTicketsRes.json();
+    assert.ok(myTicketsBody.data.some((tk) => tk.ROWID === ticketId));
+
+    // Owner can generate QR; another user is blocked
+    const ownQr = await fetch(`${baseUrl}/api/v1/tickets/${ticketId}/qr`, {
+      method: 'POST',
+      headers: { Cookie: participantCookie }
+    });
+    assert.equal(ownQr.status, 200);
+    const otherQr = await fetch(`${baseUrl}/api/v1/tickets/${ticketId}/qr`, {
+      method: 'POST',
+      headers: { Cookie: secondUserCookie }
+    });
+    assert.equal(otherQr.status, 403);
+
+    // Another user cannot cancel someone else's registration
+    const otherCancel = await fetch(`${baseUrl}/api/v1/registrations/${reg2Id}/cancel`, {
+      method: 'PATCH',
+      headers: { Cookie: secondUserCookie }
+    });
+    assert.equal(otherCancel.status, 403);
+
+    // Registering for draft event or unauthenticated fails
+    const draftReg = await fetch(`${baseUrl}/api/v1/registrations`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: participantCookie },
+      body: JSON.stringify({ event_id: draftEventId })
+    });
+    assert.equal(draftReg.status, 400);
+
+    const unauthReg = await fetch(`${baseUrl}/api/v1/registrations`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event_id: publishedEventId })
+    });
+    assert.equal(unauthReg.status, 401);
+
+    // Unknown route returns 404
+    const notFound = await fetch(`${baseUrl}/api/v1/unknown-endpoint`);
+    assert.equal(notFound.status, 404);
+
+    // Logout returns 200
+    const logoutRes = await fetch(`${baseUrl}/api/v1/auth/logout`, { method: 'POST' });
+    assert.equal(logoutRes.status, 200);
+  });
 });

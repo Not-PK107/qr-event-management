@@ -53,5 +53,8 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci --legacy-peer-deps
 
+      - name: Run frontend tests
+        run: npm test
+
       - name: Build Next.js production bundle
         run: npm run build
