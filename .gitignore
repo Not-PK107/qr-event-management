@@ -14,8 +14,9 @@ backend/build/
 .env
 .env.local
 .env.*.local
+
 backend/.env
-frontend/.env
+frontend/.env.production
 
 # Catalyst local files
 .catalyst/

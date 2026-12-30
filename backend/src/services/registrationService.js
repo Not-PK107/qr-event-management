@@ -43,29 +43,45 @@ function buildQrHtmlTable(payload) {
   return `<table role="presentation" width="${totalPx}" cellpadding="0" cellspacing="0" border="0" style="width:${totalPx}px;table-layout:fixed;border-collapse:collapse;border-spacing:0;margin:0 auto;background:#ffffff;border:12px solid #ffffff;"><colgroup>${colsHtml}</colgroup>${rowsHtml}</table>`;
 }
 
-async function buildQrAssets(rawToken, eventId) {
+async function buildQrDataUrl(rawToken, eventId) {
   const payload = JSON.stringify({ t: rawToken, e: String(eventId) });
-  const options = {
+  return QRCode.toDataURL(payload, {
     width: 320,
     margin: 2,
     errorCorrectionLevel: 'M'
-  };
-  const [qrCodeDataUrl, qrBuffer] = await Promise.all([
-    QRCode.toDataURL(payload, options),
-    QRCode.toBuffer(payload, options)
-  ]);
-  const qrHtmlTable = buildQrHtmlTable(payload);
-  return { qrCodeDataUrl, qrBuffer, qrHtmlTable };
+  });
 }
 
-async function buildQrDataUrl(rawToken, eventId) {
-  const { qrCodeDataUrl } = await buildQrAssets(rawToken, eventId);
-  return qrCodeDataUrl;
+function sendRegistrationEmailAsync(adminApp, { rawToken, eventId, user, event, ticketId, qrCodeDataUrl }) {
+  const payload = JSON.stringify({ t: rawToken, e: String(eventId) });
+  const base64 = qrCodeDataUrl.split(',')[1] || '';
+  const qrBuffer = base64 ? Buffer.from(base64, 'base64') : null;
+  const qrHtmlTable = buildQrHtmlTable(payload);
+
+  mailService
+    .sendRegistrationConfirmation(adminApp, {
+      toEmail: user.email,
+      participantName: user.name,
+      event,
+      ticketId,
+      qrCodeDataUrl,
+      qrBuffer,
+      qrHtmlTable
+    })
+    .catch((err) => {
+      console.error('[Mail:Async] Failed to send registration email:', err?.message || err);
+    });
 }
 
 async function registerForEvent(adminApp, { eventId, user }) {
   return withLock(`event-register:${eventId}`, async () => {
-    const event = await eventService.getEventById(adminApp, eventId, { includeAll: true });
+    const zcql = adminApp.zcql();
+    const [event, existingRows] = await Promise.all([
+      eventService.getEventById(adminApp, eventId, { includeAll: true }),
+      zcql.executeZCQLQuery(
+        `SELECT * FROM ${TABLES.REGISTRATIONS} WHERE event_id = ${safeId(eventId)} AND user_id = ${safeId(user.ROWID)} AND registration_status = '${REGISTRATION_STATUS.CONFIRMED}' LIMIT 0, 1`
+      )
+    ]);
 
     if (event.status !== EVENT_STATUS.PUBLISHED) {
       throw new AppError('Registration is only open for published events', 400, 'EVENT_NOT_PUBLISHED');
@@ -76,15 +92,14 @@ async function registerForEvent(adminApp, { eventId, user }) {
       throw new AppError('Registration deadline has passed', 400, 'DEADLINE_PASSED');
     }
 
-    const zcql = adminApp.zcql();
-    const existingRows = await zcql.executeZCQLQuery(
-      `SELECT * FROM ${TABLES.REGISTRATIONS} WHERE event_id = ${safeId(eventId)} AND user_id = ${safeId(user.ROWID)} AND registration_status = '${REGISTRATION_STATUS.CONFIRMED}' LIMIT 0, 1`
-    );
     if (unwrapZcql(existingRows, TABLES.REGISTRATIONS).length > 0) {
       throw new AppError('You are already registered for this event', 409, 'DUPLICATE_REGISTRATION');
     }
 
-    const confirmedCount = await eventService.getConfirmedCountForEvent(adminApp, eventId);
+    const confirmedCount =
+      event.registered_count !== undefined
+        ? Number(event.registered_count)
+        : await eventService.getConfirmedCountForEvent(adminApp, eventId);
     if (confirmedCount >= Number(event.capacity)) {
       throw new AppError('Event has reached maximum capacity', 409, 'EVENT_FULL');
     }
@@ -116,23 +131,17 @@ async function registerForEvent(adminApp, { eventId, user }) {
       issued_at: nowStr
     });
 
-    const { qrCodeDataUrl, qrBuffer, qrHtmlTable } = await buildQrAssets(rawToken, eventId);
+    const qrCodeDataUrl = await buildQrDataUrl(rawToken, eventId);
 
-    // Send confirmation email with inline QR table, attached QR PNG, and Ticket ID
-    const emailStatus = await mailService
-      .sendRegistrationConfirmation(adminApp, {
-        toEmail: user.email,
-        participantName: user.name,
-        event,
-        ticketId: ticket.ROWID,
-        qrCodeDataUrl,
-        qrBuffer,
-        qrHtmlTable
-      })
-      .catch((err) => ({
-        skipped: true,
-        reason: err?.message || err?.errorInfo?.message || String(err || 'Email error')
-      }));
+    // Dispatch confirmation email asynchronously so registration returns immediately
+    sendRegistrationEmailAsync(adminApp, {
+      rawToken,
+      eventId,
+      user,
+      event,
+      ticketId: ticket.ROWID,
+      qrCodeDataUrl
+    });
 
     return {
       registration,
@@ -149,7 +158,7 @@ async function registerForEvent(adminApp, { eventId, user }) {
         remaining_seats: Math.max(0, Number(event.capacity || 0) - postInsertCount)
       },
       qrCodeDataUrl,
-      emailStatus
+      emailStatus: { queued: true }
     };
   });
 }
