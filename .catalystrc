@@ -22,7 +22,15 @@
           "idx": 1,
           "id": "60100819606",
           "name": "Development",
-          "type": 3
+          "type": 3,
+          "env_status": "Active",
+          "project_details": {
+            "project_name": "QR-event-mngmt",
+            "id": "108742000000068001",
+            "project_type": "Live"
+          },
+          "is_default": true,
+          "action_required": false
         }
       ]
     },
@@ -40,7 +48,15 @@
           "idx": 1,
           "id": "60101912429",
           "name": "Development",
-          "type": 3
+          "type": 3,
+          "env_status": "Active",
+          "project_details": {
+            "project_name": "xia-test",
+            "id": "107041000000013058",
+            "project_type": "Live"
+          },
+          "is_default": true,
+          "action_required": false
         }
       ]
     }

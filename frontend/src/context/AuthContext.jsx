@@ -5,6 +5,19 @@ import { authApi } from '../services/api';
 
 const AuthContext = createContext(null);
 
+async function waitForCatalystAuth(timeoutMs = 3000) {
+  if (typeof window === 'undefined') return null;
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    if (window.catalyst?.auth?.isUserAuthenticated) {
+      const authRes = await window.catalyst.auth.isUserAuthenticated();
+      return authRes?.content || authRes;
+    }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  return null;
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -16,21 +29,18 @@ export function AuthProvider({ children }) {
       setUser(res.data);
     } catch (_) {
       try {
-        if (typeof window !== 'undefined' && window.catalyst?.auth?.isUserAuthenticated) {
-          const authRes = await window.catalyst.auth.isUserAuthenticated();
-          const catalystUser = authRes?.content || authRes;
-          if (catalystUser?.email_id || catalystUser?.user_id) {
-            const syncRes = await authApi.catalystSync({
-              account_type: 'PARTICIPANT',
-              user_id: catalystUser.user_id,
-              email_id: catalystUser.email_id,
-              first_name: catalystUser.first_name,
-              last_name: catalystUser.last_name,
-              zuid: catalystUser.zuid
-            });
-            setUser(syncRes.data);
-            return;
-          }
+        const catalystUser = await waitForCatalystAuth();
+        if (catalystUser?.email_id || catalystUser?.user_id) {
+          const syncRes = await authApi.catalystSync({
+            account_type: 'PARTICIPANT',
+            user_id: catalystUser.user_id,
+            email_id: catalystUser.email_id,
+            first_name: catalystUser.first_name,
+            last_name: catalystUser.last_name,
+            zuid: catalystUser.zuid
+          });
+          setUser(syncRes.data);
+          return;
         }
       } catch (_) {
         // Not authenticated in Catalyst either

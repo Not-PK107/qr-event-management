@@ -7,7 +7,7 @@ import { appConfig } from '../../config/theme';
 import { useAuth } from '../../context/AuthContext';
 
 function LoginContent() {
-  const { user, setUser } = useAuth();
+  const { user, setUser, loading } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [mode, setMode] = useState('login');
@@ -23,6 +23,7 @@ function LoginContent() {
   }, [searchParams]);
 
   useEffect(() => {
+    if (user || loading) return;
     if (searchParams.get('catalyst_auth') !== '1') return;
 
     let cancelled = false;
@@ -72,7 +73,7 @@ function LoginContent() {
     return () => {
       cancelled = true;
     };
-  }, [searchParams, setUser]);
+  }, [searchParams, setUser, user, loading]);
 
   useEffect(() => {
     if (user) {
