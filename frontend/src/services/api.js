@@ -22,39 +22,25 @@ export const authApi = {
   login: (data) => api.post('/auth/login', data),
   signup: (data) => api.post('/auth/signup', data),
   logout: () => api.post('/auth/logout'),
-  verifyAdminPasskey: (data) => api.post('/auth/verify-admin-passkey', data),
+  catalystSync: (data) => api.post('/auth/catalyst-sync', data),
   getMe: () => api.get('/auth/me'),
-  updateMe: (data) => api.patch('/auth/me', data),
-  listUsers: (params) => api.get('/auth/users', { params }),
-  updateUser: (id, data) => api.patch(`/auth/users/${id}`, data)
+  updateMe: (data) => api.patch('/auth/me', data)
 };
 
 export const eventsApi = {
   list: (params) => api.get('/events', { params }),
-  get: (id) => api.get(`/events/${id}`),
-  create: (data) => api.post('/events', data),
-  update: (id, data) => api.patch(`/events/${id}`, data)
+  get: (id) => api.get(`/events/${id}`)
 };
 
 export const registrationsApi = {
   register: (eventId) => api.post('/registrations', { event_id: eventId }),
   getMy: (params) => api.get('/registrations/me', { params }),
-  getByEvent: (eventId, params) => api.get(`/registrations/event/${eventId}`, { params }),
   cancel: (id) => api.patch(`/registrations/${id}/cancel`)
 };
 
 export const ticketsApi = {
   getMy: (params) => api.get('/tickets/me', { params }),
-  getQr: (id) => api.post(`/tickets/${id}/qr`),
-  revoke: (id) => api.patch(`/tickets/${id}/revoke`)
-};
-
-export const staffApi = {
-  assign: (data) => api.post('/staff/assign', data),
-  remove: (assignmentId) => api.delete(`/staff/assign/${assignmentId}`),
-  listEventStaff: (eventId) => api.get(`/staff/event/${eventId}`),
-  getMyAssignedEvents: () => api.get('/staff/my-events'),
-  checkIn: (data) => api.post('/staff/checkin', data)
+  getQr: (id) => api.post(`/tickets/${id}/qr`)
 };
 
 export default api;

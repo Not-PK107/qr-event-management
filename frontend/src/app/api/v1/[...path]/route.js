@@ -1,6 +1,6 @@
 const DEFAULT_BACKEND =
   process.env.NODE_ENV === 'production'
-    ? 'https://event-api-50049373298.development.catalystappsail.in'
+    ? 'https://event-api-50049319920.development.catalystappsail.in'
     : 'http://localhost:3002';
 
 const BACKEND_ORIGIN = (process.env.BACKEND_PROXY_URL || DEFAULT_BACKEND).replace(/\/+$/, '');

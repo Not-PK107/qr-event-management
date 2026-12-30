@@ -1,5 +1,3 @@
-
-const { ROLES } = require('../config/catalyst');
 const registrationService = require('../services/registrationService');
 const { sendSuccess, sendPaginated, parsePagination } = require('../utils/response');
 
@@ -17,12 +15,11 @@ async function register(req, res, next) {
 
 async function cancel(req, res, next) {
   try {
-    const isAdmin = req.user.role === ROLES.ADMIN;
     const updated = await registrationService.cancelRegistration(
       req.adminApp,
       req.params.id,
       req.user,
-      isAdmin
+      false
     );
     return sendSuccess(res, updated, 'Registration cancelled');
   } catch (err) {
@@ -43,27 +40,8 @@ async function getMyRegistrations(req, res, next) {
   }
 }
 
-async function getEventRegistrations(req, res, next) {
-  try {
-    const { page, limit } = parsePagination(req.query);
-    const { items, total } = await registrationService.listEventRegistrations(
-      req.adminApp,
-      req.params.eventId,
-      {
-        status: req.query.status,
-        page,
-        limit
-      }
-    );
-    return sendPaginated(res, items, { page, limit, total }, 'Event registrations fetched');
-  } catch (err) {
-    return next(err);
-  }
-}
-
 module.exports = {
   register,
   cancel,
-  getMyRegistrations,
-  getEventRegistrations
+  getMyRegistrations
 };

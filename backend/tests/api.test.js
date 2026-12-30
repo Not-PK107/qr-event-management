@@ -3,7 +3,6 @@ const assert = require('node:assert/strict');
 const catalyst = require('zcatalyst-sdk-node');
 
 process.env.NODE_ENV = 'test';
-process.env.ADMIN_PASSKEY = 'PK107119';
 process.env.TICKET_TOKEN_SECRET = 'test-ticket-secret';
 process.env.CATALYST_MAIL_FROM = '';
 
@@ -13,10 +12,8 @@ function createMockCatalystDb() {
   const tables = {
     USER_PROFILES: [],
     EVENTS: [],
-    EVENT_STAFF: [],
     REGISTRATIONS: [],
-    TICKETS: [],
-    CHECKIN_LOGS: []
+    TICKETS: []
   };
 
   function nextId() {
@@ -132,16 +129,11 @@ test('Full End-to-End API Integration Suite', async (t) => {
     server.close();
   });
 
-  let adminCookie = '';
   let participantCookie = '';
-  let staffCookie = '';
-  let participantRowId = '';
-  let staffRowId = '';
+  let secondUserCookie = '';
   let publishedEventId = '';
   let draftEventId = '';
   let registrationId = '';
-  let ticketId = '';
-  let qrPayload = '';
 
   await t.test('GET /health returns 200 ok', async () => {
     const res = await fetch(`${baseUrl}/health`);
@@ -150,40 +142,7 @@ test('Full End-to-End API Integration Suite', async (t) => {
     assert.equal(body.status, 'ok');
   });
 
-  await t.test('Admin signup rejects wrong passkey and succeeds with valid passkey', async () => {
-    const badRes = await fetch(`${baseUrl}/api/v1/auth/signup`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        name: 'Admin One',
-        email: 'admin@test.com',
-        password: 'password123',
-        account_type: 'ADMIN',
-        admin_passkey: 'WRONG'
-      })
-    });
-    assert.equal(badRes.status, 403);
-
-    const okRes = await fetch(`${baseUrl}/api/v1/auth/signup`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        name: 'Admin One',
-        email: 'admin@test.com',
-        password: 'password123',
-        account_type: 'ADMIN',
-        admin_passkey: 'PK107119'
-      })
-    });
-    assert.equal(okRes.status, 201);
-    const body = await okRes.json();
-    assert.equal(body.data.role, 'ADMIN');
-    assert.equal(body.data.password_hash, undefined);
-    adminCookie = extractSessionCookie(okRes);
-    assert.ok(adminCookie);
-  });
-
-  await t.test('Participant and Staff signups, duplicate rejection, and login checks', async () => {
+  await t.test('Participant signup, duplicate rejection, and login checks', async () => {
     const pRes = await fetch(`${baseUrl}/api/v1/auth/signup`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -196,8 +155,9 @@ test('Full End-to-End API Integration Suite', async (t) => {
     assert.equal(pRes.status, 201);
     const pBody = await pRes.json();
     assert.equal(pBody.data.role, 'PARTICIPANT');
-    participantRowId = pBody.data.ROWID;
+    assert.equal(pBody.data.password_hash, undefined);
     participantCookie = extractSessionCookie(pRes);
+    assert.ok(participantCookie);
 
     // Duplicate email rejected
     const dupRes = await fetch(`${baseUrl}/api/v1/auth/signup`, {
@@ -211,122 +171,68 @@ test('Full End-to-End API Integration Suite', async (t) => {
     });
     assert.equal(dupRes.status, 409);
 
-    // Participant cannot log in as ADMIN even with passkey
-    const elevLogin = await fetch(`${baseUrl}/api/v1/auth/login`, {
+    // Wrong password rejected
+    const badLogin = await fetch(`${baseUrl}/api/v1/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         email: 'participant@test.com',
-        password: 'password123',
-        account_type: 'ADMIN',
-        admin_passkey: 'PK107119'
+        password: 'wrong-password'
       })
     });
-    assert.equal(elevLogin.status, 403);
+    assert.equal(badLogin.status, 401);
 
-    // Create second user for staff assignment
+    // Create second participant for capacity test
     const sRes = await fetch(`${baseUrl}/api/v1/auth/signup`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        name: 'Staff Member',
-        email: 'staff@test.com',
+        name: 'Participant Two',
+        email: 'participant2@test.com',
         password: 'password123'
       })
     });
     assert.equal(sRes.status, 201);
-    const sBody = await sRes.json();
-    staffRowId = sBody.data.ROWID;
-    staffCookie = extractSessionCookie(sRes);
+    secondUserCookie = extractSessionCookie(sRes);
   });
 
-  await t.test('Event creation, RBAC, search, and expired event auto-deactivation', async () => {
-    // Participant blocked from creating event
-    const forbiddenRes = await fetch(`${baseUrl}/api/v1/events`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Cookie: participantCookie },
-      body: JSON.stringify({
-        event_name: 'Unauthorized Event',
-        category: 'Workshop',
-        venue: 'Room 1',
-        start_datetime: '2027-06-01T10:00',
-        end_datetime: '2027-06-01T12:00',
-        registration_deadline: '2027-05-31T23:59',
-        capacity: 10
-      })
+  await t.test('Event listing, search, draft hiding, and expired event auto-deactivation', async () => {
+    const eventsTable = mockDb.app.datastore().table('EVENTS');
+    const pub = await eventsTable.insertRow({
+      event_name: 'Cloud Security Summit',
+      description: 'Zero trust workshop',
+      category: 'Seminar',
+      venue: 'Main Hall',
+      start_datetime: '2027-06-10 10:00:00',
+      end_datetime: '2027-06-10 17:00:00',
+      registration_deadline: '2027-06-09 23:59:00',
+      capacity: 1,
+      status: 'PUBLISHED'
     });
-    assert.equal(forbiddenRes.status, 403);
+    publishedEventId = pub.ROWID;
 
-    // Invalid date range rejected
-    const badDateRes = await fetch(`${baseUrl}/api/v1/events`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
-      body: JSON.stringify({
-        event_name: 'Bad Dates',
-        category: 'Workshop',
-        venue: 'Room 1',
-        start_datetime: '2027-06-01T12:00',
-        end_datetime: '2027-06-01T10:00',
-        registration_deadline: '2027-05-31T23:59',
-        capacity: 10
-      })
+    const draft = await eventsTable.insertRow({
+      event_name: 'Hidden Draft Event',
+      category: 'Workshop',
+      venue: 'Lab 2',
+      start_datetime: '2027-07-01 10:00:00',
+      end_datetime: '2027-07-01 15:00:00',
+      registration_deadline: '2027-06-30 23:59:00',
+      capacity: 20,
+      status: 'DRAFT'
     });
-    assert.equal(badDateRes.status, 400);
+    draftEventId = draft.ROWID;
 
-    // Create PUBLISHED event with capacity 1
-    const pubRes = await fetch(`${baseUrl}/api/v1/events`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
-      body: JSON.stringify({
-        event_name: 'Cloud Security Summit',
-        description: 'Zero trust workshop',
-        category: 'Seminar',
-        venue: 'Main Hall',
-        start_datetime: '2027-06-10T10:00',
-        end_datetime: '2027-06-10T17:00',
-        registration_deadline: '2027-06-09T23:59',
-        capacity: 1,
-        status: 'PUBLISHED'
-      })
+    await eventsTable.insertRow({
+      event_name: 'Past Event',
+      category: 'Community',
+      venue: 'Old Hall',
+      start_datetime: '2024-01-01 10:00:00',
+      end_datetime: '2024-01-01 12:00:00',
+      registration_deadline: '2024-01-01 09:00:00',
+      capacity: 50,
+      status: 'PUBLISHED'
     });
-    assert.equal(pubRes.status, 201);
-    const pubBody = await pubRes.json();
-    publishedEventId = pubBody.data.ROWID;
-
-    // Create DRAFT event
-    const draftRes = await fetch(`${baseUrl}/api/v1/events`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
-      body: JSON.stringify({
-        event_name: 'Hidden Draft Event',
-        category: 'Workshop',
-        venue: 'Lab 2',
-        start_datetime: '2027-07-01T10:00',
-        end_datetime: '2027-07-01T15:00',
-        registration_deadline: '2027-06-30T23:59',
-        capacity: 20,
-        status: 'DRAFT'
-      })
-    });
-    assert.equal(draftRes.status, 201);
-    draftEventId = (await draftRes.json()).data.ROWID;
-
-    // Create an already-expired PUBLISHED event to test auto-deactivation
-    const expRes = await fetch(`${baseUrl}/api/v1/events`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
-      body: JSON.stringify({
-        event_name: 'Past Event',
-        category: 'Community',
-        venue: 'Old Hall',
-        start_datetime: '2024-01-01T10:00',
-        end_datetime: '2024-01-01T12:00',
-        registration_deadline: '2024-01-01T09:00',
-        capacity: 50,
-        status: 'PUBLISHED'
-      })
-    });
-    assert.equal(expRes.status, 201);
 
     // Public list hides DRAFT and auto-deactivates Past Event
     const listRes = await fetch(`${baseUrl}/api/v1/events?search=cloud`);
@@ -349,7 +255,6 @@ test('Full End-to-End API Integration Suite', async (t) => {
     assert.equal(regRes.status, 201);
     const regBody = await regRes.json();
     registrationId = regBody.data.registration.ROWID;
-    ticketId = regBody.data.ticket.ROWID;
     assert.equal(regBody.data.event.remaining_seats, 0);
     assert.ok(regBody.data.qrCodeDataUrl.startsWith('data:image/png;base64,'));
 
@@ -364,7 +269,7 @@ test('Full End-to-End API Integration Suite', async (t) => {
     // Capacity full blocked for another user
     const fullReg = await fetch(`${baseUrl}/api/v1/registrations`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Cookie: staffCookie },
+      headers: { 'Content-Type': 'application/json', Cookie: secondUserCookie },
       body: JSON.stringify({ event_id: publishedEventId })
     });
     assert.equal(fullReg.status, 409);
@@ -384,44 +289,5 @@ test('Full End-to-End API Integration Suite', async (t) => {
 
     const evAfterCancel = await (await fetch(`${baseUrl}/api/v1/events/${publishedEventId}`)).json();
     assert.equal(evAfterCancel.data.remaining_seats, 1);
-  });
-
-  await t.test('Staff assignment, Ticket ID check-in, and duplicate check-in protection', async () => {
-    // Re-register participant to get a fresh ACTIVE ticket
-    const regRes = await fetch(`${baseUrl}/api/v1/registrations`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Cookie: participantCookie },
-      body: JSON.stringify({ event_id: publishedEventId })
-    });
-    assert.equal(regRes.status, 201);
-    const regBody = await regRes.json();
-    ticketId = regBody.data.ticket.ROWID;
-
-    // Assign staff member (upgrades PARTICIPANT -> STAFF)
-    const assignRes = await fetch(`${baseUrl}/api/v1/staff/assign`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
-      body: JSON.stringify({ event_id: publishedEventId, user_id: staffRowId })
-    });
-    assert.equal(assignRes.status, 201);
-
-    // Staff checks in participant using Ticket ID with leading '#'
-    const checkinRes = await fetch(`${baseUrl}/api/v1/staff/checkin`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Cookie: staffCookie },
-      body: JSON.stringify({ event_id: publishedEventId, ticket_id: `#${ticketId}` })
-    });
-    assert.equal(checkinRes.status, 200);
-    const checkinBody = await checkinRes.json();
-    assert.equal(checkinBody.data.status, 'SUCCESS');
-    assert.equal(checkinBody.data.ticket.ticket_status, 'USED');
-
-    // Second check-in attempt is rejected as DUPLICATE
-    const dupCheckin = await fetch(`${baseUrl}/api/v1/staff/checkin`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Cookie: staffCookie },
-      body: JSON.stringify({ event_id: publishedEventId, ticket_id: ticketId })
-    });
-    assert.equal(dupCheckin.status, 409);
   });
 });

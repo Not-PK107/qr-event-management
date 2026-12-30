@@ -89,7 +89,7 @@ function MyTicketsContent() {
 
 export default function MyTicketsPage() {
   return (
-    <ProtectedRoute allowedRoles={['PARTICIPANT', 'ADMIN']}>
+    <ProtectedRoute allowedRoles={['PARTICIPANT']}>
       <MyTicketsContent />
     </ProtectedRoute>
   );

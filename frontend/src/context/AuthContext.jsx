@@ -15,6 +15,26 @@ export function AuthProvider({ children }) {
       const res = await authApi.getMe();
       setUser(res.data);
     } catch (_) {
+      try {
+        if (typeof window !== 'undefined' && window.catalyst?.auth?.isUserAuthenticated) {
+          const authRes = await window.catalyst.auth.isUserAuthenticated();
+          const catalystUser = authRes?.content || authRes;
+          if (catalystUser?.email_id || catalystUser?.user_id) {
+            const syncRes = await authApi.catalystSync({
+              account_type: 'PARTICIPANT',
+              user_id: catalystUser.user_id,
+              email_id: catalystUser.email_id,
+              first_name: catalystUser.first_name,
+              last_name: catalystUser.last_name,
+              zuid: catalystUser.zuid
+            });
+            setUser(syncRes.data);
+            return;
+          }
+        }
+      } catch (_) {
+        // Not authenticated in Catalyst either
+      }
       setUser(null);
     } finally {
       setLoading(false);
@@ -33,6 +53,10 @@ export function AuthProvider({ children }) {
     }
     setUser(null);
     if (typeof window !== 'undefined') {
+      if (window.catalyst?.auth?.signOut) {
+        window.catalyst.auth.signOut(window.location.origin);
+        return;
+      }
       window.location.href = '/';
     }
   };

@@ -66,7 +66,7 @@ function ProfileContent() {
 
 export default function ProfilePage() {
   return (
-    <ProtectedRoute allowedRoles={['PARTICIPANT', 'STAFF', 'ADMIN']}>
+    <ProtectedRoute allowedRoles={['PARTICIPANT']}>
       <ProfileContent />
     </ProtectedRoute>
   );

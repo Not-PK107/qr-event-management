@@ -21,8 +21,6 @@ const config = {
   },
   appName: process.env.APP_NAME || 'EventHub',
   orgName: process.env.ORG_NAME || 'Your Organization',
-  adminBootstrapEmails: parseCsv(process.env.ADMIN_BOOTSTRAP_EMAILS || ''),
-  adminPasskey: process.env.ADMIN_PASSKEY || '',
   zoho: {
     accountsDomain: process.env.ZOHO_ACCOUNTS_DOMAIN || 'https://accounts.zoho.in',
     clientId: process.env.ZOHO_CLIENT_ID || '',

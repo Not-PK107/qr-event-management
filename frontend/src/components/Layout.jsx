@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LogOut, QrCode, ShieldCheck, User } from 'lucide-react';
+import { LogOut, User } from 'lucide-react';
 import { appConfig } from '../config/theme';
 import { useAuth } from '../context/AuthContext';
 
@@ -42,7 +42,7 @@ export default function Layout({ children }) {
               Events
             </Link>
 
-            {user?.role === 'PARTICIPANT' && (
+            {user && (
               <>
                 <Link href="/participant/dashboard" className={navCls('/participant/dashboard')}>
                   Dashboard
@@ -52,34 +52,6 @@ export default function Layout({ children }) {
                 </Link>
                 <Link href="/participant/tickets" className={navCls('/participant/tickets')}>
                   Tickets
-                </Link>
-              </>
-            )}
-
-            {user?.role === 'STAFF' && (
-              <>
-                <Link href="/staff/events" className={navCls('/staff/events')}>
-                  Assigned Events
-                </Link>
-                <Link href="/staff/scanner" className={navCls('/staff/scanner')}>
-                  <QrCode size={15} /> Scan QR
-                </Link>
-              </>
-            )}
-
-            {user?.role === 'ADMIN' && (
-              <>
-                <Link href="/admin/dashboard" className={navCls('/admin/dashboard')}>
-                  <ShieldCheck size={15} /> Admin
-                </Link>
-                <Link href="/admin/events" className={navCls('/admin/events')}>
-                  Manage Events
-                </Link>
-                <Link href="/admin/staff" className={navCls('/admin/staff')}>
-                  Staff
-                </Link>
-                <Link href="/staff/scanner" className={navCls('/staff/scanner')}>
-                  Scanner
                 </Link>
               </>
             )}

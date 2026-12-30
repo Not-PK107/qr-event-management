@@ -90,7 +90,7 @@ function ParticipantDashboardContent() {
 
 export default function ParticipantDashboardPage() {
   return (
-    <ProtectedRoute allowedRoles={['PARTICIPANT', 'ADMIN']}>
+    <ProtectedRoute allowedRoles={['PARTICIPANT']}>
       <ParticipantDashboardContent />
     </ProtectedRoute>
   );

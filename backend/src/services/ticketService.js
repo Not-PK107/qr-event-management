@@ -76,25 +76,7 @@ async function generateFreshTicketQr(adminApp, ticketId, userRowId) {
   };
 }
 
-async function revokeTicketByAdmin(adminApp, ticketId) {
-  const zcql = adminApp.zcql();
-  const rows = await zcql.executeZCQLQuery(
-    `SELECT * FROM ${TABLES.TICKETS} WHERE ROWID = ${safeId(ticketId)} LIMIT 0, 1`
-  );
-  const ticket = unwrapZcql(rows, TABLES.TICKETS)[0];
-  if (!ticket) {
-    throw new AppError('Ticket not found', 404, 'TICKET_NOT_FOUND');
-  }
-
-  const ticketTable = adminApp.datastore().table(TABLES.TICKETS);
-  return await ticketTable.updateRow({
-    ROWID: String(ticket.ROWID),
-    ticket_status: TICKET_STATUS.REVOKED
-  });
-}
-
 module.exports = {
   getMyTickets,
-  generateFreshTicketQr,
-  revokeTicketByAdmin
+  generateFreshTicketQr
 };

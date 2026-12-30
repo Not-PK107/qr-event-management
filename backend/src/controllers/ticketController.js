@@ -27,17 +27,7 @@ async function getTicketQr(req, res, next) {
   }
 }
 
-async function revokeTicket(req, res, next) {
-  try {
-    const updated = await ticketService.revokeTicketByAdmin(req.adminApp, req.params.id);
-    return sendSuccess(res, updated, 'Ticket revoked');
-  } catch (err) {
-    return next(err);
-  }
-}
-
 module.exports = {
   getMyTickets,
-  getTicketQr,
-  revokeTicket
+  getTicketQr
 };

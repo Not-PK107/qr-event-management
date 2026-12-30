@@ -1,4 +1,5 @@
 import React from 'react';
+import Script from 'next/script';
 import Providers from '../components/Providers';
 import '../styles/index.css';
 
@@ -11,6 +12,11 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <body>
+        <Script
+          src="https://static.zohocdn.com/catalyst/sdk/js/4.6.2/catalystWebSDK.js"
+          strategy="beforeInteractive"
+        />
+        <Script src="/__catalyst/sdk/init.js" strategy="beforeInteractive" />
         <Providers>{children}</Providers>
       </body>
     </html>

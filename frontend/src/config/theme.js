@@ -4,6 +4,7 @@ export const appConfig = {
   primaryColor: '#4f46e5',
   accentColor: '#06b6d4',
   apiBaseUrl: process.env.NEXT_PUBLIC_API_BASE_URL || '/api/v1',
+  catalystDomain: (process.env.NEXT_PUBLIC_CATALYST_DOMAIN || '').replace(/\/+$/, ''),
   categories: ['Conference', 'Workshop', 'Hackathon', 'Seminar', 'Community', 'Corporate']
 };
 

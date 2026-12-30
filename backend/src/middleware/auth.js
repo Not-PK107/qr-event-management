@@ -79,24 +79,8 @@ async function optionalAuthenticate(req, res, next) {
   return next();
 }
 
-/**
- * Role-based authorization middleware.
- */
-function authorize(...allowedRoles) {
-  return (req, res, next) => {
-    if (!req.user) {
-      return next(new AppError('Authentication required', 401, 'UNAUTHORIZED'));
-    }
-    if (!allowedRoles.includes(req.user.role)) {
-      return next(new AppError('Insufficient permissions for this action', 403, 'FORBIDDEN'));
-    }
-    return next();
-  };
-}
-
 module.exports = {
   SESSION_COOKIE_NAME,
   authenticate,
-  optionalAuthenticate,
-  authorize
+  optionalAuthenticate
 };

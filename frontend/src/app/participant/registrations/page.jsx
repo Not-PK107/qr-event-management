@@ -89,7 +89,7 @@ function MyRegistrationsContent() {
 
 export default function MyRegistrationsPage() {
   return (
-    <ProtectedRoute allowedRoles={['PARTICIPANT', 'ADMIN']}>
+    <ProtectedRoute allowedRoles={['PARTICIPANT']}>
       <MyRegistrationsContent />
     </ProtectedRoute>
   );

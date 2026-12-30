@@ -11,8 +11,6 @@ function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [mode, setMode] = useState('login');
-  const [accountType, setAccountType] = useState('PARTICIPANT');
-  const [adminPasskey, setAdminPasskey] = useState('');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -25,10 +23,60 @@ function LoginContent() {
   }, [searchParams]);
 
   useEffect(() => {
+    if (searchParams.get('catalyst_auth') !== '1') return;
+
+    let cancelled = false;
+    (async () => {
+      setSubmitting(true);
+      setError('');
+      try {
+        let catalystUser = null;
+        const start = Date.now();
+        while (Date.now() - start < 4000) {
+          if (typeof window !== 'undefined' && window.catalyst?.auth?.isUserAuthenticated) {
+            try {
+              const authRes = await window.catalyst.auth.isUserAuthenticated();
+              catalystUser = authRes?.content || authRes;
+            } catch (_) {
+              catalystUser = null;
+            }
+            break;
+          }
+          await new Promise((r) => setTimeout(r, 100));
+        }
+
+        const res = await authApi.catalystSync({
+          account_type: 'PARTICIPANT',
+          ...(catalystUser
+            ? {
+                user_id: catalystUser.user_id,
+                email_id: catalystUser.email_id,
+                first_name: catalystUser.first_name,
+                last_name: catalystUser.last_name,
+                zuid: catalystUser.zuid
+              }
+            : {})
+        });
+        if (!cancelled && res?.data) {
+          setUser(res.data);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err?.message || 'Catalyst authentication failed.');
+        }
+      } finally {
+        if (!cancelled) setSubmitting(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [searchParams, setUser]);
+
+  useEffect(() => {
     if (user) {
-      if (user.role === 'ADMIN') router.replace('/admin/dashboard');
-      else if (user.role === 'STAFF') router.replace('/staff/events');
-      else router.replace('/participant/dashboard');
+      router.replace('/participant/dashboard');
     }
   }, [user, router]);
 
@@ -40,11 +88,8 @@ function LoginContent() {
       const payload = {
         email,
         password,
-        account_type: accountType
+        account_type: 'PARTICIPANT'
       };
-      if (accountType === 'ADMIN') {
-        payload.admin_passkey = adminPasskey;
-      }
       if (mode === 'signup') {
         payload.name = name;
       }
@@ -62,16 +107,16 @@ function LoginContent() {
 
   const handleZohoLogin = () => {
     setError('');
-    if (accountType === 'ADMIN' && !adminPasskey.trim()) {
-      setError('Please enter the Admin Passkey before signing in as Admin.');
+    const authOrigin =
+      (typeof window !== 'undefined' && window.location.origin) || appConfig.catalystDomain;
+    if (!authOrigin) {
+      setError('Catalyst domain is not configured. Set NEXT_PUBLIC_CATALYST_DOMAIN in your env.');
       return;
     }
 
-    const params = new URLSearchParams({ account_type: accountType });
-    if (accountType === 'ADMIN') {
-      params.set('admin_passkey', adminPasskey);
-    }
-    window.location.href = `${appConfig.apiBaseUrl}/auth/zoho?${params.toString()}`;
+    const hostedLoginUrl = `${authOrigin}/__catalyst/auth/login`;
+    const callbackUrl = `${authOrigin}/login?catalyst_auth=1`;
+    window.location.href = `${hostedLoginUrl}?service_url=${encodeURIComponent(callbackUrl)}`;
   };
 
   return (
@@ -104,36 +149,6 @@ function LoginContent() {
       {error && <div className="alert alert-error">{error}</div>}
 
       <form onSubmit={handleSubmit}>
-        <div className="form-group">
-          <label className="form-label">Portal Role</label>
-          <select
-            className="form-select"
-            value={accountType}
-            onChange={(e) => {
-              setAccountType(e.target.value);
-              setAdminPasskey('');
-              setError('');
-            }}
-          >
-            <option value="PARTICIPANT">Participant</option>
-            <option value="ADMIN">Admin</option>
-          </select>
-        </div>
-
-        {accountType === 'ADMIN' && (
-          <div className="form-group">
-            <label className="form-label">Admin Passkey</label>
-            <input
-              type="password"
-              className="form-input"
-              placeholder="Enter admin passkey"
-              required
-              value={adminPasskey}
-              onChange={(e) => setAdminPasskey(e.target.value)}
-            />
-          </div>
-        )}
-
         {mode === 'signup' && (
           <div className="form-group">
             <label className="form-label">Full Name</label>
