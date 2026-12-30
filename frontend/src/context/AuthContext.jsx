@@ -5,13 +5,19 @@ import { authApi } from '../services/api';
 
 const AuthContext = createContext(null);
 
-async function waitForCatalystAuth(timeoutMs = 3000) {
+async function waitForCatalystAuth(timeoutMs = 4000) {
   if (typeof window === 'undefined') return null;
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
     if (window.catalyst?.auth?.isUserAuthenticated) {
-      const authRes = await window.catalyst.auth.isUserAuthenticated();
-      return authRes?.content || authRes;
+      try {
+        const authRes = await window.catalyst.auth.isUserAuthenticated();
+        return authRes?.content || authRes;
+      } catch (err) {
+        if (err?.status === 401 || err?.code === 401) {
+          return null;
+        }
+      }
     }
     await new Promise((r) => setTimeout(r, 100));
   }

@@ -91,8 +91,10 @@ async function syncOrCreateProfile(adminApp, catalystUser) {
     const updateData = { ROWID: String(profile.ROWID) };
     if (!profile.user_id || profile.user_id !== userId) {
       updateData.user_id = userId;
-    }
-    if (!profile.name && fullName) {
+      if (fullName) {
+        updateData.name = fullName;
+      }
+    } else if (!profile.name && fullName) {
       updateData.name = fullName;
     }
     if (Object.keys(updateData).length > 1) {

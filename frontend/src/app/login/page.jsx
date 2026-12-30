@@ -10,10 +10,6 @@ function LoginContent() {
   const { user, setUser, loading } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [mode, setMode] = useState('login');
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -38,10 +34,13 @@ function LoginContent() {
             try {
               const authRes = await window.catalyst.auth.isUserAuthenticated();
               catalystUser = authRes?.content || authRes;
-            } catch (_) {
-              catalystUser = null;
+              break;
+            } catch (err) {
+              if (err?.status === 401 || err?.code === 401) {
+                catalystUser = null;
+                break;
+              }
             }
-            break;
           }
           await new Promise((r) => setTimeout(r, 100));
         }
@@ -81,31 +80,6 @@ function LoginContent() {
     }
   }, [user, router]);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError('');
-    setSubmitting(true);
-    try {
-      const payload = {
-        email,
-        password,
-        account_type: 'PARTICIPANT'
-      };
-      if (mode === 'signup') {
-        payload.name = name;
-      }
-
-      const res =
-        mode === 'login' ? await authApi.login(payload) : await authApi.signup(payload);
-
-      setUser(res.data);
-    } catch (err) {
-      setError(err.message || 'Authentication failed');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   const handleZohoLogin = () => {
     setError('');
     const authOrigin =
@@ -121,110 +95,20 @@ function LoginContent() {
   };
 
   return (
-    <div style={{ maxWidth: 440, margin: '2rem auto' }} className="card">
-      <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.25rem' }}>
-        <button
-          type="button"
-          className={`btn ${mode === 'login' ? 'btn-primary' : 'btn-outline'}`}
-          style={{ flex: 1 }}
-          onClick={() => {
-            setMode('login');
-            setError('');
-          }}
-        >
-          Sign In
-        </button>
-        <button
-          type="button"
-          className={`btn ${mode === 'signup' ? 'btn-primary' : 'btn-outline'}`}
-          style={{ flex: 1 }}
-          onClick={() => {
-            setMode('signup');
-            setError('');
-          }}
-        >
-          Sign Up
-        </button>
-      </div>
+    <div style={{ maxWidth: 440, margin: '2rem auto', textAlign: 'center' }} className="card">
+      <h2 style={{ marginBottom: '0.5rem' }}>Welcome to {appConfig.appName}</h2>
+      <p style={{ color: 'var(--text-muted)', fontSize: '0.92rem', marginBottom: '1.5rem' }}>
+        Sign in or create an account using Zoho Catalyst Authentication.
+      </p>
 
       {error && <div className="alert alert-error">{error}</div>}
 
-      <form onSubmit={handleSubmit}>
-        {mode === 'signup' && (
-          <div className="form-group">
-            <label className="form-label">Full Name</label>
-            <input
-              type="text"
-              className="form-input"
-              placeholder="e.g. Alex Morgan"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </div>
-        )}
-
-        <div className="form-group">
-          <label className="form-label">Email Address</label>
-          <input
-            type="email"
-            className="form-input"
-            placeholder="you@example.com"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        </div>
-
-        <div className="form-group">
-          <label className="form-label">Password</label>
-          <input
-            type="password"
-            className="form-input"
-            placeholder={mode === 'signup' ? 'At least 6 characters' : 'Enter your password'}
-            required
-            minLength={mode === 'signup' ? 6 : 1}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </div>
-
-        <button
-          type="submit"
-          className="btn btn-primary"
-          style={{ width: '100%' }}
-          disabled={submitting}
-        >
-          {submitting
-            ? mode === 'login'
-              ? 'Signing In...'
-              : 'Creating Account...'
-            : mode === 'login'
-              ? 'Sign In'
-              : 'Create Account'}
-        </button>
-      </form>
-
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.75rem',
-          margin: '1.15rem 0',
-          color: 'var(--text-muted)',
-          fontSize: '0.82rem'
-        }}
-      >
-        <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
-        <span>or</span>
-        <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
-      </div>
-
       <button
         type="button"
-        className="btn btn-outline"
+        className="btn btn-primary"
         style={{ width: '100%', gap: '0.6rem' }}
         onClick={handleZohoLogin}
+        disabled={submitting}
       >
         <svg
           width="28"
@@ -239,7 +123,7 @@ function LoginContent() {
           <rect x="33" y="4" width="13" height="20" rx="3" fill="#226DB4" transform="rotate(-4 39 14)" />
           <rect x="49" y="4" width="13" height="20" rx="3" fill="#F9B218" transform="rotate(6 55 14)" />
         </svg>
-        <span>Continue with Zoho</span>
+        <span>{submitting ? 'Signing you in...' : 'Sign In / Sign Up with Zoho'}</span>
       </button>
     </div>
   );
